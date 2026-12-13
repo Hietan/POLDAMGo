@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>POLDAMGo · 実行トレースの差分</title>
+<style>
+:root{color-scheme:light;--ink:#172d38;--muted:#496473;--line:#d6e0e4;--paper:#fff;--teal:#006d67}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:var(--ink);font:14px/1.55 system-ui,"Hiragino Sans",Meiryo,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1550px,95%);margin:auto}
+header{background:#112e39;color:white;padding:21px 0 36px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(20px,3vw,28px);font-weight:680;letter-spacing:.04em}
+h2{font-size:17px}
+.flex{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.space{justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.08em;font-size:15px;color:#9be3db}
+.brand svg{width:26px;height:26px}
+.sub{font-size:13px;color:#c7dbe2}
+.hero{margin-top:18px}
+#status{font-size:14px;font-weight:650;border-radius:6px;padding:5px 12px}
+#metrics{display:grid;grid-template-columns:repeat(6,1fr);border-radius:10px;background:white;box-shadow:0 2px 5px #102c3611;border:1px solid var(--line);margin:-17px auto 14px;padding:13px 0}
+.metric{padding:0 clamp(12px,2vw,28px);color:var(--muted);font-size:13px;border-right:1px solid var(--line)}
+.metric:last-child{border:0}
+.metric b{display:block;font-size:clamp(18px,2vw,25px);font-weight:650;line-height:1.35;color:var(--ink)}
+#note{margin:0 0 14px;padding:10px 16px;background:#fff5df;border:1px solid #efd2a0;border-radius:8px;color:#754109;overflow-wrap:anywhere}
+#note:empty{display:none}
+.panel{background:white;border-radius:10px;border:1px solid var(--line);margin-bottom:16px}
+.inner{padding:14px 18px}
+.muted,small{color:var(--muted);font-size:13px}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:0}
+input,select,button{font:inherit;color:inherit;border:1px solid #bccdd3;background:white;border-radius:6px;padding:6px 12px;min-height:35px}
+input{flex:1 1 240px;min-width:120px}
+button,select,summary{cursor:pointer}
+button:hover:enabled,select:hover{background:#eff8f7;border-color:var(--teal)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #00a397;outline-offset:1px}
+.tablebox{overflow:auto;max-height:62vh;border-block:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:840px;text-align:left}
+th{position:sticky;top:0;background:#e9eff1;z-index:2;font-size:12px;font-weight:650;color:#3e5967;white-space:nowrap}
+td,th{padding:9px 8px;border-bottom:1px solid #e4ebee;text-align:center}
+tr:last-child td{border-bottom:0}
+td:first-child,th:first-child{text-align:left;padding-left:16px;min-width:320px}
+td:last-child,th:last-child{padding-right:15px}
+tr:hover{background:#f0f8f8}
+tr.hit{background:#e0f4ef}tr.hit td:first-child{box-shadow:inset 3px 0 var(--teal)}
+code,.mono{font:13px/1.55 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+.call{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.guide{display:block;position:relative;width:var(--indent);align-self:stretch;flex-shrink:0}
+.guide:before{position:absolute;content:"";inset:-10px 0;background:repeating-linear-gradient(to right,transparent 0 8px,#ccdade 8px 9px,transparent 9px 18px)}
+.guide:after{content:"";position:absolute;top:50%;right:-5px;width:14px;height:1px;background:#c3d1d6}
+.fold{font-size:16px;font-weight:650;width:24px;min-height:24px;height:24px;padding:0;line-height:20px;color:var(--teal);flex-shrink:0}
+.leaf{width:24px;color:#65818c;text-align:center;font-size:17px;flex-shrink:0}
+.name{font-size:14px;font-weight:700}
+.owner{font-size:12px;color:var(--muted);display:block}
+.sig{font-size:12px;color:#536d7a;margin-left:5px}
+.small{font-size:11px;color:var(--muted)}
+.pill{display:inline-block;white-space:nowrap;font-size:12px;padding:3px 8px;border-radius:5px;font-weight:600}
+.inspect{border:0;min-height:26px;text-decoration:underline dotted;text-underline-offset:3px}
+.inspect:hover:enabled{background:#e0f4ef;color:#005d54}
+#evidence{padding:0 18px 12px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#evidence[hidden]{display:none}
+#evidence b{max-width:20ch;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#evidence span{display:inline-flex;align-items:center;gap:6px}
+.equal{background:#e1f3eb;color:#19624a}
+.changed,.different,.subtree,.legacy_subtree{background:#ffeaca;color:#804000}
+.added{background:#d7f4ee;color:#005d54}
+.removed{background:#fbe3e6;color:#942d3c}
+.context,.off,.na{background:#edf1f3;color:#495f6b}
+.unknown{background:#ede5fc;color:#653d93}
+.empty{padding:42px 18px;color:var(--muted);text-align:center}
+#pager{font-size:13px}
+#pager button{min-height:30px;padding:4px 10px}
+.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+details{font-size:13px;margin:12px 0 28px}
+summary{color:var(--teal);font-weight:650}
+details p{margin-top:7px;max-width:950px}
+@media(max-width:800px){#metrics{grid-template-columns:repeat(3,1fr);row-gap:15px}.metric:nth-child(3){border:0}.inner{padding-inline:12px}.brand{font-size:13px}.panel{margin-bottom:12px}#pager{justify-content:center}.metric{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="flex space"><div class="brand flex"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6v16m0-8h9c5 0 7-4 7-8"/><g fill="#112e39"><circle cx="6" cy="6" r="3.3"/><circle cx="6" cy="22" r="3.3"/><circle cx="22" cy="6" r="3.3"/></g></svg>POLDAMGo</div><div class="sub" id="mode"></div></div>
+  <div class="flex space hero"><div class="flex"><h1>実行トレースの差分</h1><span id="status"></span></div><div class="sub" id="size"></div></div>
+</div></header>
+<main class="wrap">
+  <noscript>このレポートを表示するには JavaScript を有効にしてください。</noscript>
+  <section id="metrics" aria-label="比較結果"></section>
+  <div id="note"></div>
+  <section class="panel">
+    <div class="inner flex space"><h2>呼び出しツリー</h2><span class="muted" id="scope"></span></div>
+    <div class="inner controls">
+      <input type="search" id="query" placeholder="クラス、メソッド、記述子、呼び出し ID を検索" aria-label="呼び出しを検索">
+      <select id="kind" aria-label="差分の種類"><option value="">すべての種類</option></select>
+      <button id="expand">すべて展開</button><button id="collapse">ルートのみ</button>
+      <button id="reset">リセット</button>
+    </div>
+    <div id="evidence" class="flex" hidden></div>
+    <div class="tablebox" id="box" tabindex="0" role="region" aria-label="差分を含む経路">
+      <table>
+        <thead><tr><th>クラス・メソッド</th><th>種類</th><th>変更前 ID</th><th>変更後 ID</th><th title="自身の実行フロー">FH</th><th title="自身の戻り値">PH</th><th title="部分木の実行フロー">CFH</th><th title="部分木の戻り値">CPH</th><th title="比較を省略した一致する直下の部分木数">枝刈り</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden></div>
+    </div>
+    <div id="pager" class="inner flex space">
+      <span id="count" role="status" class="muted"></span>
+      <div class="flex"><button id="prev">前へ</button><span id="page"></span><button id="next">次へ</button></div>
+    </div>
+  </section>
+  <div class="legend" id="legend"></div>
+  <details open>
+    <summary>ハッシュと表示範囲の読み方</summary>
+    <p id="meaning"></p>
+    <p>「経路」は差分の位置を示す祖先です。枝刈り欄は一致により探索を省いた直下の部分木の数です。追加・削除は部分木の先頭を表します。ID は各実行内の番号です。</p>
+    <p>一方の比較軸で差異が確定し、もう一方が不明な呼び出しは「変更」と「判定不能」の両方に数えます。</p>
+    <p>検索結果には該当箇所までの経路も残ります。深い階層では字下げを省略し、深さを数値で示します。メソッド名にカーソルを合わせると、親の ID を確認できます。</p>
+    <p id="counters" class="muted"></p>
+  </details>
+</main>
+<script>
+'use strict';
+const data = {{.}};
+const by = id => document.getElementById(id);
+const fmt = n => (n || 0).toLocaleString("ja-JP");
+const label = (tag, text, cls) => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+};
+const kinds = new Map([['context','経路'],['changed','変更'],['added','追加'],['removed','削除'],['unknown','判定不能'],['legacy_subtree','旧形式の部分木'],['subtree','部分木']]);
+const states = new Map([['equal','一致'],['changed','差異'],['unknown','不明'],['n/a','対象外'],['off','未比較']]);
+function pill(tag, labels) {
+  const state = labels.has(tag) ? tag : 'n/a';
+  return label('span', labels.get(state) || '対象外', 'pill ' + (state === 'n/a' ? 'na' : state));
+}
+const tree = data.tree || {};
+const nodes = tree.nodes || [];
+const legacy = data.tree_version === 'poldamgo/v1';
+const cpp = data.tree_version === 'poldamgo/cpp-libcxx64-v1';
+const hybrid = data.tree_version === 'poldamgo/hybrid-v1';
+const axis = hybrid ? '引数・戻り値' : cpp ? '呼び出し先への引数' : legacy ? '引数' : '戻り値';
+const columns = document.querySelectorAll('thead th');
+columns[5].title = axis;
+columns[7].title = '部分木の' + axis;
+const mode = data.mode === 'flow' ? 'フロー' : data.mode === 'param' ? axis : 'フローと' + axis;
+by('mode').textContent = data.tree_version + '　/　' + mode;
+by('size').textContent = '変更前 ' + fmt(data.before_nodes) + ' 件　→　変更後 ' + fmt(data.after_nodes) + ' 件';
+const status = new Map([['equal','一致'],['different','差分あり'],['unknown','判定不能']]);
+by('status').replaceChildren(pill(data.status,status));
+for (const [key,title] of [['changed','変更'],['added','追加'],['removed','削除'],['unknown','判定不能'],['compared_pairs','比較した組'],['pruned_subtrees','枝刈りした部分木']]) {
+  const metric = label('div',title,'metric');
+  metric.append(label('b',fmt(data[key])));
+  by('metrics').append(metric);
+}
+const notices = [];
+if (data.quick) notices.push('簡易比較のため、差分は部分木単位で表示します。');
+if (data.input_issues) notices.push('入力に ' + fmt(data.input_issues) + ' 件の警告があります。');
+if (data.filtered) notices.push('出力条件で ' + fmt(data.filtered) + ' 件が非表示です。');
+if (data.omitted) notices.push('出力上限により ' + fmt(data.omitted) + ' 件を省略しました。');
+if (data.unanchored_pairs) notices.push('対応に注意が必要な組が ' + fmt(data.unanchored_pairs) + ' 件あります。');
+by('note').textContent = notices.join(' ');
+by('scope').textContent = '表示対象 ' + fmt(nodes.length) + ' ノード　/　一致で省略したルート ' + fmt(tree.pruned);
+by('meaning').textContent = hybrid ? 'FH は旧 C++ のイベント種別・属性（呼び出し先名など）と Go v2 のイベント名列を比較します。PH は旧 C++ の呼び出し先への引数と Go v2 の戻り値を比較します。CFH と CPH は子孫を含み、旧 C++ は加算、Go v2 は呼び出し順も含めて集約します。一方でも差があれば「差異」、差がなく一方でも不明なら「不明」です。' :
+  legacy ? '旧形式の木には実行フローと引数の部分木ハッシュのみがあり、個々のメソッドの戻り値は比較できません。' :
+  cpp ? '旧 C++ 方式では FH はイベントの種類や属性、PH はそのメソッドから呼び出し先へ渡した引数を表します。CFH と CPH は子孫も含む加算値です。戻り値だけの変更や、子の順序だけの変更を見逃す場合があります。' :
+  'FH は呼び出し自身のイベント列、PH は戻り値を表します。CFH と CPH はそれぞれ子孫も含めた集約値です。部分木の差異だけでは、そのメソッド自身が変化したとは限りません。';
+by('counters').textContent = 'フローの比較省略 ' + fmt(data.flow_shortcuts) + ' 件　/　' + axis + 'の比較省略 ' + fmt(data.param_shortcuts) + ' 件';
+for (const key of states.keys()) by('legend').append(pill(key,states));
+function hasUnknown(n,key) {
+  if (n[key] === 'off') return false;
+  return n[key] === 'unknown' || (n.evidence &&
+    (n.evidence['cpp_'+key] === 'unknown' || n.evidence['v2_'+key] === 'unknown'));
+}
+function matchesKind(n,key) {
+  if (!key || n.kind === key) return true;
+  if (key !== 'unknown') return false;
+  if (n.kind !== 'changed' && n.kind !== 'subtree' && n.kind !== 'legacy_subtree') return false;
+  return (data.quick || n.kind !== 'changed') ? hasUnknown(n,'cfh') || hasUnknown(n,'cph') :
+    hasUnknown(n,'fh') || hasUnknown(n,'ph');
+}
+for (const key of kinds.keys()) {
+  if (key !== 'context' && nodes.some(n=>matchesKind(n,key))) {
+    const option = label('option',kinds.get(key));
+    option.value = key;
+    by('kind').append(option);
+  }
+}
+
+// All passes are iterative. Only the visible page is mounted in the DOM.
+const depth = new Uint32Array(nodes.length);
+const child = new Uint8Array(nodes.length);
+const closed = new Uint8Array(nodes.length);
+const keep = new Uint8Array(nodes.length);
+const hit = new Uint8Array(nodes.length);
+const ordered = new Uint32Array(nodes.length);
+let count = 0, hits = 0, page = 0, filtered = false;
+const size = 150;
+for (let i=0; i<nodes.length; i++) {
+  const parent = nodes[i].parent;
+  if (parent) {
+    depth[i] = depth[parent-1] + 1;
+  }
+}
+function search() {
+  const q = by('query').value.trim().toLowerCase();
+  const kind = by('kind').value;
+  filtered = !!(q || kind);
+  hits = 0;
+  closed.fill(0);
+  keep.fill(0);
+  child.fill(0);
+  for (let i=nodes.length-1; i>=0; i--) {
+    const n = nodes[i];
+    const ok = matchesKind(n,kind) && (!q ||
+      (n.class + '#' + n.method + n.descriptor + ' ' + (n.before || '') + ' ' + (n.after || '')).toLowerCase().includes(q));
+    hit[i] = ok && filtered ? 1 : 0;
+    hits += hit[i];
+    if (ok) keep[i] = 1;
+    if (keep[i] && n.parent) { keep[n.parent-1] = 1; child[n.parent-1] = 1; }
+  }
+  page = 0;
+  refresh(true);
+}
+function refresh(jumpToHit = false) {
+  count = 0;
+  let hidden = Infinity, firstHit = -1;
+  for (let i=0; i<nodes.length; i++) {
+    if (!keep[i] || depth[i] > hidden) continue;
+    if (firstHit < 0 && hit[i]) firstHit = count;
+    ordered[count++] = i;
+    hidden = closed[i] ? depth[i] : Infinity;
+  }
+  if (jumpToHit && firstHit >= 0) page = Math.floor(firstHit / size);
+  page = Math.min(page, Math.max(0,Math.ceil(count/size)-1));
+  render();
+  if (jumpToHit && firstHit >= 0) {
+    const row = by("rows").querySelector(".hit");
+    if (row) by("box").scrollTop = Math.max(0, row.getBoundingClientRect().top - by("box").getBoundingClientRect().top - 120);
+  }
+}
+const evidence = by('evidence');
+const hint = 'FH・PH・CFH・CPH の判定を選択すると、旧 C++ と Go v2 の内訳を確認できます。';
+const sources = {
+  fh: ['イベント種別・属性','イベント名列'],
+  ph: ['呼び出し先への引数','戻り値'],
+  cfh: ['部分木のフロー（加算）','部分木のフロー（順序を含む）'],
+  cph: ['部分木の引数（加算）','部分木の戻り値（順序を含む）']
+};
+function hashPill(n,key) {
+  const merged = pill(n[key],states);
+  if (!hybrid || !n.evidence || n[key] === 'off') return merged;
+  const button = label('button',merged.textContent,merged.className+' inspect');
+  const cppState = n.evidence['cpp_'+key], v2State = n.evidence['v2_'+key];
+  const heading = key.toUpperCase()+' · '+n.method;
+  const oldName = '旧 C++ · '+sources[key][0], newName = 'Go v2 · '+sources[key][1];
+  button.title = oldName+'　'+states.get(cppState)+'\n'+newName+'　'+states.get(v2State);
+  button.setAttribute('aria-label',heading+'　'+merged.textContent+'　'+button.title);
+  const show = () => {
+    const oldItem = label('span',oldName), newItem = label('span',newName);
+    oldItem.append(pill(cppState,states));
+    newItem.append(pill(v2State,states));
+    evidence.replaceChildren(label('b',heading),oldItem,newItem);
+  };
+  button.onmouseenter = button.onfocus = button.onclick = show;
+  return button;
+}
+function branch(i) {
+  const n = nodes[i];
+  const row = document.createElement('tr');
+  if (hit[i]) row.className = 'hit';
+  const cell = document.createElement('td');
+  const call = label('div','','call');
+  if (depth[i]) {
+    const guide = label('span','','guide');
+    guide.style.setProperty('--indent',Math.min(depth[i],10)*18+'px');
+    call.append(guide);
+    if (depth[i]>10) call.append(label('span','深さ '+depth[i],'small'));
+  }
+  if (child[i]) {
+    const btn = label('button',closed[i]?'＋':'−','fold');
+    btn.setAttribute('aria-expanded',String(!closed[i]));
+    btn.setAttribute('aria-label',n.method + (closed[i]?' を展開':' を折りたたむ'));
+    btn.onclick = () => {
+      const scroll = by('box').scrollTop;
+      closed[i] = 1-closed[i];
+      refresh();
+      by('box').scrollTop = scroll;
+    };
+    call.append(btn);
+  } else {
+    call.append(label('span','•','leaf'));
+  }
+  const name = label('div','','mono');
+  name.title = '親 ID　変更前 ' + (n.before_parent || '—') + '　変更後 ' + (n.after_parent || '—');
+  name.append(label('span',n.class,'owner'),label('span',n.method,'name'),label('span',n.descriptor,'sig'));
+  call.append(name);
+  cell.append(call);
+  row.append(cell);
+  const kind = document.createElement('td');
+  kind.append(pill(n.kind,kinds));
+  row.append(kind,label('td',n.before || '—','mono'),label('td',n.after || '—','mono'));
+  for (const key of ['fh','ph','cfh','cph']) {
+    const hash = document.createElement('td');
+    hash.append(hashPill(n,key));
+    row.append(hash);
+  }
+  row.append(label('td',n.pruned ? fmt(n.pruned) : '—'));
+  return row;
+}
+function render() {
+  const start = page*size, end = Math.min(count,start+size);
+  evidence.hidden = !hybrid || count === 0;
+  if (!evidence.hidden) evidence.textContent = hint;
+  const fragment = document.createDocumentFragment();
+  for (let i=start;i<end;i++) fragment.append(branch(ordered[i]));
+  by('rows').replaceChildren(fragment);
+  by('empty').hidden = count>0;
+  by('empty').textContent = nodes.length ? '条件に合う呼び出しがありません。' :
+    data.status==='equal' ? '比較した範囲に差分はありません。' : 'この出力には表示できる差分経路がありません。';
+  by('count').textContent = (filtered ? '検索一致 '+fmt(hits)+' 件　/　' : '') +
+    (count ? fmt(start+1)+'–'+fmt(end)+' 行目　/　全 '+fmt(count)+' 行' : '0 行');
+  by('page').textContent = (page+1) + ' / ' + Math.max(1,Math.ceil(count/size));
+  by('prev').disabled = page===0;
+  by('next').disabled = end===count;
+  by('box').scrollTop=0;
+}
+let timer;
+by('query').oninput = () => { clearTimeout(timer); timer=setTimeout(search,140); };
+by('kind').onchange = search;
+by('reset').onclick = () => { by('query').value=''; by('kind').value=''; search(); };
+by('prev').onclick = () => { page--; render(); };
+by('next').onclick = () => { page++; render(); };
+by('expand').onclick = () => { closed.fill(0); refresh(); };
+by('collapse').onclick = () => { closed.fill(1); page=0; refresh(); };
+search();
+</script>
+</body>
+</html>

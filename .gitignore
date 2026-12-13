@@ -1,0 +1,12 @@
+/poldam
+/poldam.exe
+/coverage.out
+/.tools/
+
+# Local traces and reports can contain application data.
+selogger_out*/
+*.pdm
+log-*.txt
+log-*.slg
+LOG$*.txt
+.DS_Store

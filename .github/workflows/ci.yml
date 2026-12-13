@@ -1,0 +1,35 @@
+name: CLI checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        go: ['1.22.x', stable]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Build and check CLI entry points
+        run: |
+          go build -trimpath -o poldam ./cmd/poldam
+          ./poldam --version
+          ./poldam help candidates
+      - name: Test minimum Go version
+        if: matrix.go == '1.22.x'
+        run: go test ./...
+      - name: Check formatting, lint, vet and race tests
+        if: matrix.go == 'stable'
+        run: make check
